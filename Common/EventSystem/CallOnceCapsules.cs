@@ -1,75 +1,62 @@
 ﻿using System;
-using K10.EventSystem;
 using UnityEngine;
 
-public class CallOnceCapsule : ActionCapsuleBase, IEventTrigger
+public class CallOnceCapsule : ActionCapsule
 {
-	private readonly Action callback;
-
-	public CallOnceCapsule(Action callback) : base(callback)
-	{
-		this.callback = callback;
-		IsValid = callback != null;
-	}
-
 	[HideInCallstack]
-	public void Trigger()
+	public override void Trigger()
 	{
 		IsValid = false;
-		callback();
+		_callback();
 	}
+
+	public CallOnceCapsule(Action callback) : base(callback) {}
+	public CallOnceCapsule(Action callback, IEventRegister observed) : base(callback, observed) {}
 }
 
-public class CallOnceCapsule<T> : ActionCapsuleBase, IEventTrigger<T>
+public class CallOnceCapsule<T> : ActionCapsule<T>
 {
-	private readonly Action<T> callback;
-
-	public CallOnceCapsule(Action<T> callback) : base(callback)
-	{
-		this.callback = callback;
-		IsValid = callback != null;
-	}
-
 	[HideInCallstack]
-	public void Trigger(T t)
+	public override void Trigger(T t)
 	{
 		IsValid = false;
-		callback(t);
+		_callback(t);
 	}
+
+	public CallOnceCapsule(Action<T> callback, IEventRegister<T> observed) : base(callback, observed) {}
+	public CallOnceCapsule(Action callback, IEventRegister<T> observed) : base(callback, observed) {}
 }
 
-public class CallOnceCapsule<T, K> : ActionCapsuleBase, IEventTrigger<T, K>
+public class CallOnceCapsule<T, K> : ActionCapsule<T, K>
 {
-	private readonly Action<T, K> callback;
-
-	public CallOnceCapsule(Action<T, K> callback) : base(callback)
-	{
-		this.callback = callback;
-		IsValid = callback != null;
-	}
-
 	[HideInCallstack]
-	public void Trigger(T t, K k)
+	public override void Trigger(T t, K k)
 	{
 		IsValid = false;
-		callback(t, k);
+		_callback(t, k);
 	}
+
+	public CallOnceCapsule(Action<T, K> callback, IEventRegister<T, K> observed) : base(callback, observed) {}
+	public CallOnceCapsule(Action<T> callback, IEventRegister<T, K> observed) : base(callback, observed) {}
+	public CallOnceCapsule(Action<K> callback, IEventRegister<T, K> observed) : base(callback, observed) {}
+	public CallOnceCapsule(Action callback, IEventRegister<T, K> observed) : base(callback, observed) {}
 }
 
-public class CallOnceCapsule<T, K, L> : ActionCapsuleBase, IEventTrigger<T, K, L>
+public class CallOnceCapsule<T, K, L> : ActionCapsule<T, K, L>
 {
-	private readonly Action<T, K, L> callback;
-
-	public CallOnceCapsule(Action<T, K, L> callback) : base(callback)
-	{
-		this.callback = callback;
-		IsValid = callback != null;
-	}
-
 	[HideInCallstack]
-	public void Trigger(T t, K k, L l)
+	public override void Trigger(T t, K k, L l)
 	{
 		IsValid = false;
-		callback(t, k, l);
+		_callback(t, k, l);
 	}
+
+	public CallOnceCapsule(Action<T, K, L> callback, IEventRegister<T, K, L> observed) : base(callback, observed) {}
+	public CallOnceCapsule(Action<T> callback, IEventRegister<T, K, L> observed) : base(callback, observed) {}
+	public CallOnceCapsule(Action<K> callback, IEventRegister<T, K, L> observed) : base(callback, observed) {}
+	public CallOnceCapsule(Action<L> callback, IEventRegister<T, K, L> observed) : base(callback, observed) {}
+	public CallOnceCapsule(Action<T, K> callback, IEventRegister<T, K, L> observed) : base(callback, observed) {}
+	public CallOnceCapsule(Action<T, L> callback, IEventRegister<T, K, L> observed) : base(callback, observed) {}
+	public CallOnceCapsule(Action<K, L> callback, IEventRegister<T, K, L> observed) : base(callback, observed) {}
+	public CallOnceCapsule(Action callback, IEventRegister<T, K, L> observed) : base(callback, observed) {}
 }

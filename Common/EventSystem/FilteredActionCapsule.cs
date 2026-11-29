@@ -33,7 +33,7 @@ namespace K10.EventSystem
             if (!IsValid) return;
             if (keyT.Item1 && !keyT.Item2.Equals(t)) return;
 
-            callback(t);
+            _callback(t);
         }
 
         public override void Void()
@@ -82,7 +82,7 @@ namespace K10.EventSystem
             if (keyT.Item1 && !keyT.Item2.Equals(t)) return;
             if (keyK.Item1 && !keyK.Item2.Equals(k)) return;
 
-            callback(t,k);
+            _callback(t,k);
         }
 
         public override void Void()
@@ -138,7 +138,7 @@ namespace K10.EventSystem
             if (keyK.Item1 && !keyK.Item2.Equals(k)) return;
             if (keyL.Item1 && !keyL.Item2.Equals(l)) return;
 
-            callback(t,k,l);
+            _callback(t,k,l);
         }
 
         public override void Void()

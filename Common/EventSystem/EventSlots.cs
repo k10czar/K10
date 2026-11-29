@@ -6,16 +6,16 @@ using UnityEngine.Pool;
 
 public class EventSlot : IEvent, ICustomDisposableKill
 {
-	private bool killed;
-	private List<IEventTrigger> listeners;
+	private bool _killed;
+	private List<IEventTrigger> _listeners;
 
-	public bool IsValid => !killed;
-	public int EventsCount => listeners?.Count ?? 0;
+	public bool IsValid => !_killed;
+	public int EventsCount => _listeners?.Count ?? 0;
 	public bool HasListeners => EventsCount > 0;
 
 	public void Trigger()
 	{
-		if (killed)
+		if (_killed)
 		{
 			#if UNITY_EDITOR
 			Debug.LogError("Error: Cannot Trigger dead EventSlot");
@@ -26,7 +26,7 @@ public class EventSlot : IEvent, ICustomDisposableKill
 		if (!HasListeners) return;
 
 		var listenersCopy = ListPool<IEventTrigger>.Get();
-		listenersCopy.AddRange(listeners);
+		listenersCopy.AddRange(_listeners);
 
 		var removedEntries = false;
 		foreach (var listener in listenersCopy)
@@ -37,7 +37,7 @@ public class EventSlot : IEvent, ICustomDisposableKill
 
 				if (!listener.IsValid) // Trigger can invalidate listener
 				{
-					listeners?.Remove(listener);
+					_listeners?.Remove(listener);
 					removedEntries = true;
 				}
 			}
@@ -53,21 +53,21 @@ public class EventSlot : IEvent, ICustomDisposableKill
 
 	public void Kill()
 	{
-		killed = true;
+		_killed = true;
 		Clear();
 	}
 
 	public void Clear()
 	{
-		if (listeners == null) return;
+		if (_listeners == null) return;
 
-		ListPool<IEventTrigger>.Release(listeners);
-		listeners = null;
+		ListPool<IEventTrigger>.Release(_listeners);
+		_listeners = null;
 	}
 
 	private void TryReleaseListeners()
 	{
-		if (listeners is not { Count: 0 }) return;
+		if (_listeners is not { Count: 0 }) return;
 		Clear();
 	}
 
@@ -75,17 +75,17 @@ public class EventSlot : IEvent, ICustomDisposableKill
 
 	public void Register(IEventTrigger listener)
 	{
-		if (killed || listener == null) return;
+		if (_killed || listener == null) return;
 
-		listeners ??= ListPool<IEventTrigger>.Get();
-		listeners.Add(listener);
+		_listeners ??= ListPool<IEventTrigger>.Get();
+		_listeners.Add(listener);
 	}
 
 	public bool Unregister(IEventTrigger listener)
 	{
-		if (killed || listeners == null) return false;
+		if (_killed || _listeners == null) return false;
 
-		var removed = listeners.Remove(listener);
+		var removed = _listeners.Remove(listener);
 		if (removed) TryReleaseListeners();
 
 		return removed;
@@ -93,6 +93,7 @@ public class EventSlot : IEvent, ICustomDisposableKill
 
 	public IFilteredActionCapsule RegisterFiltered(Action<object[]> act) => new FilteredActionCapsule(act, this);
 	public ActionCapsule Register(Action act) => new(act, this);
+	public CallOnceCapsule RegisterOnce(Action act) => new(act, this);
 	public bool Unregister(Action act) => Unregister(new ActionCapsule(act, true));
 
 	#endregion
@@ -102,17 +103,16 @@ public class EventSlot : IEvent, ICustomDisposableKill
 
 public class EventSlot<T> : IEvent<T>, ICustomDisposableKill
 {
-	private bool killed;
+	private bool _killed;
+	private List<IEventTrigger<T>> _listeners;
 
-	private List<IEventTrigger<T>> listeners;
-
-	public bool IsValid => !killed;
-	public int EventsCount => listeners?.Count ?? 0;
+	public bool IsValid => !_killed;
+	public int EventsCount => _listeners?.Count ?? 0;
 	public bool HasListeners => EventsCount > 0;
 
 	public void Trigger(T t)
 	{
-		if (killed)
+		if (_killed)
 		{
 			#if UNITY_EDITOR
 			Debug.LogError($"Error: Cannot Trigger dead EventSlot<{typeof(T)}>");
@@ -123,7 +123,7 @@ public class EventSlot<T> : IEvent<T>, ICustomDisposableKill
 		if (!HasListeners) return;
 
 		var listenersCopy = ListPool<IEventTrigger<T>>.Get();
-		listenersCopy.AddRange(listeners);
+		listenersCopy.AddRange(_listeners);
 
 		var removedEntries = false;
 		foreach (var listener in listenersCopy)
@@ -134,7 +134,7 @@ public class EventSlot<T> : IEvent<T>, ICustomDisposableKill
 
 				if (!listener.IsValid) // Trigger can invalidate listener
 				{
-					listeners?.Remove(listener);
+					_listeners?.Remove(listener);
 					removedEntries = true;
 				}
 			}
@@ -150,21 +150,21 @@ public class EventSlot<T> : IEvent<T>, ICustomDisposableKill
 
 	public void Kill()
 	{
-		killed = true;
+		_killed = true;
 		Clear();
 	}
 
 	public void Clear()
 	{
-		if (listeners == null) return;
+		if (_listeners == null) return;
 
-		ListPool<IEventTrigger<T>>.Release(listeners);
-		listeners = null;
+		ListPool<IEventTrigger<T>>.Release(_listeners);
+		_listeners = null;
 	}
 
 	private void TryReleaseListeners()
 	{
-		if (listeners is not { Count: 0 }) return;
+		if (_listeners is not { Count: 0 }) return;
 		Clear();
 	}
 
@@ -172,17 +172,17 @@ public class EventSlot<T> : IEvent<T>, ICustomDisposableKill
 
 	public void Register(IEventTrigger<T> listener)
 	{
-		if (killed || listener == null) return;
+		if (_killed || listener == null) return;
 
-		listeners ??= ListPool<IEventTrigger<T>>.Get();
-		listeners.Add(listener);
+		_listeners ??= ListPool<IEventTrigger<T>>.Get();
+		_listeners.Add(listener);
 	}
 
 	public bool Unregister(IEventTrigger<T> listener)
 	{
-		if (killed || listeners == null) return false;
+		if (_killed || _listeners == null) return false;
 
-		var removed = listeners.Remove(listener);
+		var removed = _listeners.Remove(listener);
 		if (removed) TryReleaseListeners();
 
 		return removed;
@@ -190,14 +190,16 @@ public class EventSlot<T> : IEvent<T>, ICustomDisposableKill
 
 	public void Register(IEventTrigger listener)
 	{
-		if (killed || listener == null) return;
+		if (_killed || listener == null) return;
 		Register(listener.Trigger);
 	}
 
-	public bool Unregister(IEventTrigger listener) => !killed && Unregister(listener.Trigger);
+	public bool Unregister(IEventTrigger listener) => !_killed && Unregister(listener.Trigger);
 
 	public ActionCapsule<T> Register(Action act) => new(act, this);
 	public ActionCapsule<T> Register(Action<T> act) => new(act, this);
+	public CallOnceCapsule<T> RegisterOnce(Action act) => new(act, this);
+	public CallOnceCapsule<T> RegisterOnce(Action<T> act) => new(act, this);
 
 	public IFilteredActionCapsule RegisterFiltered(Action<object[]> act) => new FilteredActionCapsule<T>(act, this);
 	public IFilteredActionCapsule RegisterFiltered(Action act) => new FilteredActionCapsule<T>(act, this);
@@ -213,17 +215,16 @@ public class EventSlot<T> : IEvent<T>, ICustomDisposableKill
 
 public class EventSlot<T,K> : IEvent<T,K>, ICustomDisposableKill
 {
-	private bool killed;
+	private bool _killed;
+	private List<IEventTrigger<T,K>> _listeners;
 
-	private List<IEventTrigger<T,K>> listeners;
-
-	public bool IsValid => !killed;
-	public int EventsCount => listeners?.Count ?? 0;
+	public bool IsValid => !_killed;
+	public int EventsCount => _listeners?.Count ?? 0;
 	public bool HasListeners => EventsCount > 0;
 
 	public void Trigger(T t, K k)
 	{
-		if (killed)
+		if (_killed)
 		{
 			#if UNITY_EDITOR
 			Debug.LogError($"Error: Cannot Trigger dead EventSlot<{typeof(T)},{typeof(K)}>");
@@ -234,7 +235,7 @@ public class EventSlot<T,K> : IEvent<T,K>, ICustomDisposableKill
 		if (!HasListeners) return;
 
 		var listenersCopy = ListPool<IEventTrigger<T,K>>.Get();
-		listenersCopy.AddRange(listeners);
+		listenersCopy.AddRange(_listeners);
 
 		var removedEntries = false;
 		foreach (var listener in listenersCopy)
@@ -245,7 +246,7 @@ public class EventSlot<T,K> : IEvent<T,K>, ICustomDisposableKill
 
 				if (!listener.IsValid) // Trigger can invalidate listener
 				{
-					listeners?.Remove(listener);
+					_listeners?.Remove(listener);
 					removedEntries = true;
 				}
 			}
@@ -261,21 +262,21 @@ public class EventSlot<T,K> : IEvent<T,K>, ICustomDisposableKill
 
 	public void Kill()
 	{
-		killed = true;
+		_killed = true;
 		Clear();
 	}
 
 	public void Clear()
 	{
-		if (listeners == null) return;
+		if (_listeners == null) return;
 
-		ListPool<IEventTrigger<T,K>>.Release(listeners);
-		listeners = null;
+		ListPool<IEventTrigger<T,K>>.Release(_listeners);
+		_listeners = null;
 	}
 
 	private void TryReleaseListeners()
 	{
-		if (listeners is not { Count: 0 }) return;
+		if (_listeners is not { Count: 0 }) return;
 		Clear();
 	}
 
@@ -283,17 +284,17 @@ public class EventSlot<T,K> : IEvent<T,K>, ICustomDisposableKill
 
 	public void Register(IEventTrigger<T,K> listener)
 	{
-		if (killed || listener == null) return;
+		if (_killed || listener == null) return;
 
-		listeners ??= ListPool<IEventTrigger<T,K>>.Get();
-		listeners.Add(listener);
+		_listeners ??= ListPool<IEventTrigger<T,K>>.Get();
+		_listeners.Add(listener);
 	}
 
 	public bool Unregister(IEventTrigger<T,K> listener)
 	{
-		if (killed || listeners == null) return false;
+		if (_killed || _listeners == null) return false;
 
-		var removed = listeners.Remove(listener);
+		var removed = _listeners.Remove(listener);
 		if (removed) TryReleaseListeners();
 
 		return removed;
@@ -301,23 +302,27 @@ public class EventSlot<T,K> : IEvent<T,K>, ICustomDisposableKill
 
 	public void Register(IEventTrigger<T> listener)
 	{
-		if (killed || listener == null) return;
+		if (_killed || listener == null) return;
 		Register(listener.Trigger);
 	}
 
 	public void Register(IEventTrigger listener)
 	{
-		if (killed || listener == null) return;
+		if (_killed || listener == null) return;
 		Register(listener.Trigger);
 	}
 
-	public bool Unregister(IEventTrigger<T> listener) => !killed && Unregister(listener.Trigger);
-	public bool Unregister(IEventTrigger listener) => !killed && Unregister(listener.Trigger);
+	public bool Unregister(IEventTrigger<T> listener) => !_killed && Unregister(listener.Trigger);
+	public bool Unregister(IEventTrigger listener) => !_killed && Unregister(listener.Trigger);
 
 	public ActionCapsule<T,K> Register(Action act) => new(act, this);
 	public ActionCapsule<T,K> Register(Action<T> act) => new(act, this);
 	public ActionCapsule<T,K> Register(Action<K> act) => new(act, this);
 	public ActionCapsule<T,K> Register(Action<T,K> act) => new(act, this);
+	public CallOnceCapsule<T,K> RegisterOnce(Action act) => new(act, this);
+	public CallOnceCapsule<T,K> RegisterOnce(Action<T> act) => new(act, this);
+	public CallOnceCapsule<T,K> RegisterOnce(Action<K> act) => new(act, this);
+	public CallOnceCapsule<T,K> RegisterOnce(Action<T,K> act) => new(act, this);
 
 	public IFilteredActionCapsule RegisterFiltered(Action<object[]> act) => new FilteredActionCapsule<T,K>(act, this);
 	public IFilteredActionCapsule RegisterFiltered(Action act) => new FilteredActionCapsule<T,K>(act, this);
@@ -337,17 +342,16 @@ public class EventSlot<T,K> : IEvent<T,K>, ICustomDisposableKill
 
 public class EventSlot<T, K, L> : IEvent<T, K, L>, ICustomDisposableKill
 {
-	private bool killed;
+	private bool _killed;
+	private List<IEventTrigger<T, K, L>> _listeners;
 
-	private List<IEventTrigger<T, K, L>> listeners;
-
-	public bool IsValid => !killed;
-	public int EventsCount => listeners?.Count ?? 0;
+	public bool IsValid => !_killed;
+	public int EventsCount => _listeners?.Count ?? 0;
 	public bool HasListeners => EventsCount > 0;
 
 	public void Trigger(T t, K k, L l)
 	{
-		if (killed)
+		if (_killed)
 		{
 			#if UNITY_EDITOR
 			Debug.LogError($"Error: Cannot Trigger dead EventSlot<{typeof(T)},{typeof(K)},{typeof(L)}>");
@@ -358,7 +362,7 @@ public class EventSlot<T, K, L> : IEvent<T, K, L>, ICustomDisposableKill
 		if (!HasListeners) return;
 
 		var listenersCopy = ListPool<IEventTrigger<T,K,L>>.Get();
-		listenersCopy.AddRange(listeners);
+		listenersCopy.AddRange(_listeners);
 
 		var removedEntries = false;
 		foreach (var listener in listenersCopy)
@@ -369,7 +373,7 @@ public class EventSlot<T, K, L> : IEvent<T, K, L>, ICustomDisposableKill
 
 				if (!listener.IsValid) // Trigger can invalidate listener
 				{
-					listeners?.Remove(listener);
+					_listeners?.Remove(listener);
 					removedEntries = true;
 				}
 			}
@@ -385,21 +389,21 @@ public class EventSlot<T, K, L> : IEvent<T, K, L>, ICustomDisposableKill
 
 	public void Kill()
 	{
-		killed = true;
+		_killed = true;
 		Clear();
 	}
 
 	public void Clear()
 	{
-		if (listeners == null) return;
+		if (_listeners == null) return;
 
-		ListPool<IEventTrigger<T,K,L>>.Release(listeners);
-		listeners = null;
+		ListPool<IEventTrigger<T,K,L>>.Release(_listeners);
+		_listeners = null;
 	}
 
 	private void TryReleaseListeners()
 	{
-		if (listeners is not { Count: 0 }) return;
+		if (_listeners is not { Count: 0 }) return;
 		Clear();
 	}
 
@@ -407,17 +411,17 @@ public class EventSlot<T, K, L> : IEvent<T, K, L>, ICustomDisposableKill
 
 	public void Register(IEventTrigger<T, K, L> listener)
 	{
-		if (killed || listener == null) return;
+		if (_killed || listener == null) return;
 
-		listeners ??= ListPool<IEventTrigger<T,K,L>>.Get();
-		listeners.Add(listener);
+		_listeners ??= ListPool<IEventTrigger<T,K,L>>.Get();
+		_listeners.Add(listener);
 	}
 
 	public bool Unregister(IEventTrigger<T, K, L> listener)
 	{
-		if (killed || listeners == null) return false;
+		if (_killed || _listeners == null) return false;
 
-		var removed = listeners.Remove(listener);
+		var removed = _listeners.Remove(listener);
 		if (removed) TryReleaseListeners();
 
 		return removed;
@@ -425,25 +429,25 @@ public class EventSlot<T, K, L> : IEvent<T, K, L>, ICustomDisposableKill
 
 	public void Register(IEventTrigger<T,K> listener)
 	{
-		if (killed || listener == null) return;
+		if (_killed || listener == null) return;
 		Register(listener.Trigger);
 	}
 
 	public void Register(IEventTrigger<T> listener)
 	{
-		if (killed || listener == null) return;
+		if (_killed || listener == null) return;
 		Register(listener.Trigger);
 	}
 
 	public void Register(IEventTrigger listener)
 	{
-		if (killed || listener == null) return;
+		if (_killed || listener == null) return;
 		Register(listener.Trigger);
 	}
 
-	public bool Unregister(IEventTrigger<T,K> listener) => !killed && Unregister(listener.Trigger);
-	public bool Unregister(IEventTrigger<T> listener) => !killed && Unregister(listener.Trigger);
-	public bool Unregister(IEventTrigger listener) => !killed && Unregister(listener.Trigger);
+	public bool Unregister(IEventTrigger<T,K> listener) => !_killed && Unregister(listener.Trigger);
+	public bool Unregister(IEventTrigger<T> listener) => !_killed && Unregister(listener.Trigger);
+	public bool Unregister(IEventTrigger listener) => !_killed && Unregister(listener.Trigger);
 
 	public ActionCapsule<T,K,L> Register(Action act) => new(act, this);
 	public ActionCapsule<T,K,L> Register(Action<T> act) => new(act, this);
@@ -453,6 +457,15 @@ public class EventSlot<T, K, L> : IEvent<T, K, L>, ICustomDisposableKill
 	public ActionCapsule<T,K,L> Register(Action<T,L> act) => new(act, this);
 	public ActionCapsule<T,K,L> Register(Action<K,L> act) => new(act, this);
 	public ActionCapsule<T,K,L> Register(Action<T,K,L> act) => new(act, this);
+
+	public CallOnceCapsule<T,K,L> RegisterOnce(Action act) => new(act, this);
+	public CallOnceCapsule<T,K,L> RegisterOnce(Action<T> act) => new(act, this);
+	public CallOnceCapsule<T,K,L> RegisterOnce(Action<K> act) => new(act, this);
+	public CallOnceCapsule<T,K,L> RegisterOnce(Action<L> act) => new(act, this);
+	public CallOnceCapsule<T,K,L> RegisterOnce(Action<T,K> act) => new(act, this);
+	public CallOnceCapsule<T,K,L> RegisterOnce(Action<T,L> act) => new(act, this);
+	public CallOnceCapsule<T,K,L> RegisterOnce(Action<K,L> act) => new(act, this);
+	public CallOnceCapsule<T,K,L> RegisterOnce(Action<T,K,L> act) => new(act, this);
 
 	public IFilteredActionCapsule RegisterFiltered(Action<object[]> act) => new FilteredActionCapsule<T,K,L>(act, this);
 	public IFilteredActionCapsule RegisterFiltered(Action act) => new FilteredActionCapsule<T,K,L>(act, this);

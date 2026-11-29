@@ -1,4 +1,7 @@
 
+using System;
+using K10.EventSystem;
+
 public class FakeEventCallOnRegister : IEventRegister
 {
 	private static readonly FakeEventCallOnRegister _instance = new FakeEventCallOnRegister();
