@@ -28,16 +28,19 @@ namespace K10.EditorUtils
             var settings = AddressableAssetSettingsDefaultObject.Settings;
             if (settings == null) return;
 
-            var guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(obj));
+            var path = AssetDatabase.GetAssetPath(obj);
+            var guid = AssetDatabase.AssetPathToGUID(path);
             if (string.IsNullOrEmpty(guid)) return;
 
             var entry = settings.FindAssetEntry(guid);
 
+            var needsPathChange = entry == null || entry.address != path;
             var needsGroupChange = entry == null || entry.parentGroup?.Name != groupName;
             var needsLabelChange = !string.IsNullOrEmpty(labelName) &&
                                    (entry == null || (!entry.labels.Contains(labelName) || removeOtherLabels && entry.labels.Count > 1));
 
-            if (!needsGroupChange && !needsLabelChange) return;
+            if (!needsGroupChange && !needsLabelChange && !needsPathChange)
+                return;
 
             Undo.RecordObject(settings, "Modify Addressable Settings");
 
@@ -61,8 +64,11 @@ namespace K10.EditorUtils
                         entry.SetLabel(existing, false, true, false);
                 }
 
-                entry.SetLabel(labelName, true);
+                entry.SetLabel(labelName, !needsPathChange);
             }
+
+            if (needsPathChange)
+                entry.SetAddress(path, true);
         }
 
         public static void AddToGroup(string assetPath, string groupName = "Default Local Group")
