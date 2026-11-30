@@ -116,14 +116,14 @@ public static class K10UnityExtensions
 		rect = rect.CutRight( width + spacing );
 		return column;
 	}
-	
+
 	[MethodImpl(Optimizations.INLINE_IF_CAN)] public static Vector2 Clamp( this Rect thisRect , Vector2 pos )
 	{
 		pos.x = MathAdapter.clamp(pos.x, thisRect.xMin, thisRect.xMax);
 		pos.y = MathAdapter.clamp(pos.y, thisRect.yMin, thisRect.yMax);
 		return pos;
 	}
-	
+
 	[MethodImpl(Optimizations.INLINE_IF_CAN)] public static Vector2 SoftClamp( this Rect rect, Vector2 pos, float softMargin = .2f, float virtualMargin = 2f )
 	{
 		pos.x = MathAdapter.SoftClamp( pos.x, rect.xMin, rect.xMax, softMargin, virtualMargin );
@@ -208,33 +208,6 @@ public static class K10UnityExtensions
 	[MethodImpl( Optimizations.INLINE_IF_CAN )] public static IEventTrigger<T, K> UntilValidator<T, K>( this Component c, System.Action<T, K> act ) { return c.gameObject.EventRelay().LifetimeValidator.Validated<T, K>( act ); }
 	[MethodImpl( Optimizations.INLINE_IF_CAN )] public static IEventTrigger<T> UntilValidator<T>( this Component c, System.Action<T> act ) { return c.gameObject.EventRelay().LifetimeValidator.Validated<T>( act ); }
 	[MethodImpl( Optimizations.INLINE_IF_CAN )] public static IEventTrigger UntilValidator( this Component c, System.Action act ) { return c.gameObject.EventRelay().LifetimeValidator.Validated( act ); }
-
-
-	[MethodImpl( Optimizations.INLINE_IF_CAN )] public static void LockSemaphore( this MonoBehaviour mb, ISemaphoreInteraction semaphore, float seconds, object code )
-	{
-		mb.StartCoroutine( LockSemaphore( semaphore, seconds, code ) );
-	}
-
-	[MethodImpl( Optimizations.INLINE_IF_CAN )] static IEnumerator LockSemaphore( ISemaphoreInteraction semaphore, float seconds, object code )
-	{
-		semaphore.Block( code );
-		yield return new WaitForSeconds( seconds );
-		semaphore.Release( code );
-	}
-
-	[MethodImpl( Optimizations.INLINE_IF_CAN )] public static void LockSemaphore( this MonoBehaviour mb, ISemaphoreInteraction semaphore, float seconds, object code, string debug )
-	{
-		mb.StartCoroutine( LockSemaphoreDebuging( semaphore, seconds, code, debug ) );
-	}
-
-	static IEnumerator LockSemaphoreDebuging( ISemaphoreInteraction semaphore, float seconds, object code, string debug )
-	{
-		// UnityEngine.Debug.LogFormat( "Blocking {0}{2} for {4}s with code {1} at {3}", debug, code.ToString(), semaphore, Time.time, seconds );
-		semaphore.Block( code );
-		yield return new WaitForSeconds( seconds );
-		semaphore.Release( code );
-		// UnityEngine.Debug.LogFormat( "Releasing {0}{2} with code {1} at {3}", debug, code.ToString(), semaphore, Time.time );
-	}
 
 	public static void FindSibling<T>( this Component c, ref T t ) where T : Component { if( c != null && t == null ) t = c.GetComponent<T>(); }
 	public static void RequestSibling<T>( this Component c, ref T t ) where T : Component

@@ -1,342 +1,203 @@
-﻿using System;
-using System.Linq;
+﻿using System.Linq;
 using System.Collections.Generic;
+using UnityEngine;
 
-public interface ISemaphoreInfo : IBoolStateObserver
+public class Semaphore : IBoolStateObserver, ICustomDisposableKill
 {
-	bool Free { get; }
+	#region Info
 
-	int GetBlockCount(object key);
-
-	bool HasBlocker(object key);
-	IEventRegister OnBlock { get; }
-	IEventRegister OnRelease { get; }
-	IEventRegister<bool> OnStateChange { get; }
-}
-
-public interface ISemaphoreInteraction
-{
-	void Interact( object key, bool block );
-	bool Block( object obj, bool increaseBlock = true , string nameGameObjectToDebug = null);
-	bool BlockButDoNotIncrease( object obj );
-	void Release( object obj );
-	void Clear();
-}
-
-public interface IValidatedSemaphoreInteraction : ISemaphoreInteraction
-{	IEventValidator Validator { get; }
-}
-
-public static class ISemaphoreInterectionExtentions
-{
-	public static bool IsFree( this ISemaphoreInfo semaphore )
-	{
-		return semaphore == null || semaphore.Free;
-	}
-
-	public static bool IsLocked( this ISemaphoreInfo semaphore )
-	{
-		return semaphore != null && !semaphore.Free;
-	}
-
-	public static void BlockOn( this IValidatedSemaphoreInteraction semaphore, IValueStateObserver<bool> source )
-	{
-		source.Synchronize( semaphore.Validator.Validated<bool>( ( value ) => { if( value ) semaphore.Block( source ); else semaphore.Release( source ); } ) );
-	}
-
-	public static void ReleaseOn( this IValidatedSemaphoreInteraction semaphore, IValueStateObserver<bool> source )
-	{
-		source.Synchronize( semaphore.Validator.Validated<bool>( ( value ) => { if( value ) semaphore.Release( source ); else semaphore.Block( source ); } ) );
-	}
-
-	// public static void BlockOn( this IValidatedSemaphoreInterection semaphore, IValueStateObserver<bool> source, Func<bool> eventValidation )
-	// {
-	// 	source.Synchronize( semaphore.Validator.LeakedValidated<bool>( ( value ) => { if( value ) semaphore.Block( source ); else semaphore.Release( source ); }, eventValidation ) );
-	// }
-
-	// public static void ReleaseOn( this IValidatedSemaphoreInterection semaphore, IValueStateObserver<bool> source, Func<bool> eventValidation )
-	// {
-	// 	source.Synchronize( semaphore.Validator.LeakedValidated<bool>( ( value ) => { if( value ) semaphore.Release( source ); else semaphore.Block( source ); }, eventValidation ) );
-	// }
-
-	public static void BlockOn( this IValidatedSemaphoreInteraction semaphore, IBoolStateObserver source )
-	{
-		source.RegisterOnTrue( semaphore.Validator.Validated( () => semaphore.Block( source ) ) );
-		source.RegisterOnFalse( semaphore.Validator.Validated( () => semaphore.Release( source ) ) );
-	}
-
-	public static void BlockOn( this IValidatedSemaphoreInteraction semaphore, IBoolStateObserver source, IEventValidator eventValidation )
-	{
-		Action releaseAction = () => semaphore.Release( source );
-		source.RegisterOnTrue( semaphore.Validator.Validated( () => semaphore.Block( source ), eventValidation ) );
-		source.RegisterOnFalse( semaphore.Validator.Validated( releaseAction, eventValidation ) );
-
-		eventValidation.OnVoid.Register( new CallOnceCapsule( releaseAction ) );
-	}
-
-	public static void BlockOn(this IValidatedSemaphoreInteraction semaphore, IBoolStateObserver source, IEventValidator eventValidation, string nameGameObjectToDebug)
-	{
-		Action releaseAction = () => semaphore.Release(source);
-		source.RegisterOnTrue(semaphore.Validator.Validated(() => semaphore.Block(source, true, nameGameObjectToDebug), eventValidation));
-		source.RegisterOnFalse(semaphore.Validator.Validated(releaseAction, eventValidation));
-
-		eventValidation.OnVoid.Register(new CallOnceCapsule(releaseAction));
-	}
-
-	// public static void BlockOn( this IValidatedSemaphoreInterection semaphore, IBoolStateObserver source, Func<bool> eventValidation )
-	// {
-	// 	source.RegisterOnTrue( semaphore.Validator.LeakedValidated( () => semaphore.Block( source ), eventValidation ) );
-	// 	source.RegisterOnFalse( semaphore.Validator.LeakedValidated( () => semaphore.Release( source ), eventValidation ) );
-	// }
-
-	public static void ReleaseOn( this IValidatedSemaphoreInteraction semaphore, IBoolStateObserver source )
-	{
-		source.RegisterOnTrue( semaphore.Validator.Validated( () => semaphore.Release( source ) ) );
-		source.RegisterOnFalse( semaphore.Validator.Validated( () => semaphore.Block( source ) ) );
-	}
-
-	// public static void ReleaseOn( this IValidatedSemaphoreInterection semaphore, IBoolStateObserver source, Func<bool> eventValidation )
-	// {
-	// 	source.RegisterOnTrue( semaphore.Validator.LeakedValidated( () => semaphore.Release( source ), eventValidation ) );
-	// 	source.RegisterOnFalse( semaphore.Validator.LeakedValidated( () => semaphore.Block( source ), eventValidation ) );
-	// }
-
-	public static void ReleaseOn( this IValidatedSemaphoreInteraction semaphore, IBoolStateObserver source, IEventValidator eventValidation )
-	{
-		Action releaseAction = () => semaphore.Release( source );
-		source.RegisterOnTrue( semaphore.Validator.Validated( releaseAction, eventValidation ) );
-		source.RegisterOnFalse( semaphore.Validator.Validated( () => semaphore.Block( source ), eventValidation ) );
-		eventValidation.OnVoid.Register( semaphore.Validator.Validated( new CallOnceCapsule( releaseAction ) ) );
-	}
-
-	public static void UnvalidatedBlockOn( this ISemaphoreInteraction semaphore, IValueStateObserver<bool> condition )
-	{
-		condition.OnChange.Register(
-			(condState) =>
-			{
-				if (condState) semaphore.BlockButDoNotIncrease(condition);
-				else semaphore.Release(condition);
-			}
-		);
-	}
-
-	public static void UnvalidatedReleaseOn( this ISemaphoreInteraction semaphore, IValueStateObserver<bool> condition )
-	{
-		condition.OnChange.Register(
-			(condState) =>
-			{
-				if (condState) semaphore.Release(condition);
-				else semaphore.BlockButDoNotIncrease(condition);
-			}
-		);
-	}
-
-	public static BoolState GetBoolObserver(this Semaphore semaphore)
-	{
-		var boolState = new BoolState();
-		semaphore.Synchronize(boolState);
-		return boolState;
-	}
-}
-
-public interface ISimpleSemaphore : ISemaphoreInfo, ISemaphoreInteraction
-{
-}
-
-public interface ISemaphore : ISimpleSemaphore, IValidatedSemaphoreInteraction
-{
-}
-
-public class Semaphore : ISemaphore, ICustomDisposableKill
-{
-	public class SemaphoreObject {
-		public int Value { get; set; }
-		public override string ToString() => Value.ToString();
-		public string NameDebug { get; set; }
-	}
-
-	private Dictionary<object, SemaphoreObject> _semaphores;
-	public bool Free => _semaphores == null || _semaphores.Count == 0;
-	public bool IsLocked => _semaphores != null && _semaphores.Count > 0;
-	public int BlockCount => _semaphores != null ? _semaphores.Count : 0;
-
-	#if UNITY_EDITOR
-	public Dictionary<object, SemaphoreObject> Semaphores => _semaphores;
-	#endif
+	private Dictionary<object, int> _locks;
 
 	private EventSlot _blockEvent;
 	private EventSlot _releaseEvent;
 	private EventSlot<bool> _changeStateEvent;
-	private EventSlot _onInteraction;
+
+	public bool Free => _locks == null || _locks.Count == 0;
+	public bool IsLocked => _locks != null && _locks.Count > 0;
+	public int BlockCount => _locks?.Count ?? 0;
+	public bool Value => Free;
+
+	public int GetBlockCount(object key)
+	{
+		if (_locks != null && _locks.TryGetValue(key, out var blockCount))
+			return blockCount;
+
+		return 0;
+	}
+
+	public bool HasBlocker(object key) => _locks != null && _locks.ContainsKey(key);
+
+	#endregion
+
+	#region Block / Relese Interface
+
+	public void Toggle(object key)
+	{
+		if (HasBlocker(key)) Release(key);
+		else Block(key);
+	}
+
+	public void Interact(object key, bool block)
+	{
+		if (block) Block(key);
+		else Release(key);
+	}
+
+	public bool BlockRepeatable(object key) => Block(key, true);
+
+	public bool Block(object key, bool increaseBlock = false)
+	{
+		if (key == null)
+		{
+			Debug.LogError($"Trying to block semaphore with null key!");
+			return false;
+		}
+
+		var trigger = Free;
+
+		var currentLocks = 0;
+		var isNewKey = _locks == null || !_locks.TryGetValue(key, out currentLocks);
+
+		if (isNewKey || increaseBlock)
+		{
+			if (isNewKey)
+			{
+				_locks ??= new Dictionary<object, int>();
+				_locks.Add(key, 1);
+			}
+			else _locks[key] = currentLocks + 1;
+		}
+
+		if (trigger)
+		{
+			_blockEvent?.Trigger();
+			_changeStateEvent?.Trigger(false);
+		}
+
+		return isNewKey;
+	}
+
+	public void Release(object key)
+	{
+		if (key == null)
+		{
+			Debug.LogError("Trying to release semaphore with null key!");
+			return;
+		}
+
+		if (Free)
+			return;
+
+		if (_locks.TryGetValue(key, out var currentLocks))
+		{
+			currentLocks--;
+
+			if (currentLocks == 0)
+				_locks.Remove(key);
+			else _locks[key] = currentLocks;
+		}
+
+		if (Free)
+		{
+			_releaseEvent?.Trigger();
+			_changeStateEvent?.Trigger(true);
+		}
+	}
+
+	#endregion
+
+	#region Listeners
 
 	public IEventRegister OnBlock => _blockEvent ??= new();
-	public IEventRegister OnRelease => _releaseEvent ??= new();
-	public IEventRegister<bool> OnStateChange => _changeStateEvent ??= new();
-
-	public bool Value { get { return Free; } }
-	public bool Get() { return Free; }
-	public IEventRegister<bool> OnChange => _changeStateEvent ??= new();
-	public IEventRegister OnTrueState => _releaseEvent ??= new();
 	public IEventRegister OnFalseState => _blockEvent ??= new();
 
-	public IEventRegister OnInteraction => _onInteraction ??= new();
+	public IEventRegister OnRelease => _releaseEvent ??= new();
+	public IEventRegister OnTrueState => _releaseEvent ??= new();
 
-	private OneTimeValidator _validator;
-	public IEventValidator Validator => _validator ??= new OneTimeValidator();
+	public IEventRegister<bool> OnChange => _changeStateEvent ??= new();
 
-	public void RegisterAndStart( IEventTrigger<bool> evnt ) { Lazy.Request( ref _changeStateEvent ).Register( Validator.Validated( evnt ) ); evnt.Trigger( Free ); }
-	public void RegisterAndStart( Action<bool> evnt ) { Lazy.Request( ref _changeStateEvent ).Register( Validator.Validated( evnt ) ); evnt( Free ); }
-
-	public Semaphore() {}
-	public Semaphore(object startingBlock) => Block(startingBlock);
-
-	public void Kill()
+	public void BlockOn(IBoolStateObserver source)
 	{
-		_onInteraction?.Kill();
-		_blockEvent?.Kill();
-		_releaseEvent?.Kill();
-		_changeStateEvent?.Kill();
-		_validator?.Kill();
-		_semaphores?.Clear();
+		if (source == null)
+			return;
+
+		source.RegisterOnTrue(() => Block(source));
+		source.RegisterOnFalse(() => Release(source));
 	}
 
-	public void BlockOn( IBoolStateObserver source )
+	public void ReleaseOn(IBoolStateObserver source)
 	{
-		if( source == null ) return;
-		source.RegisterOnTrue( Validator.Validated( () => Block( source ) ) );
-		source.RegisterOnFalse( Validator.Validated( () => Release( source ) ) );
-	}
+		if (source == null)
+			return;
 
-	public void ReleaseOn( IBoolStateObserver source )
-	{
-		if( source == null ) return;
-		source.RegisterOnTrue( Validator.Validated( () => Release( source ) ) );
-		source.RegisterOnFalse( Validator.Validated( () => Block( source ) ) );
+		source.RegisterOnTrue(() => Release(source));
+		source.RegisterOnFalse(() => Block(source));
 	}
 
 	public (ActionCapsule, ActionCapsule) SyncWith(IBoolStateObserver source, bool blocksWhenFalse)
 	{
 		return blocksWhenFalse
-			? (source.RegisterOnTrue(() => Release(source)), source.RegisterOnFalse(() => BlockButDoNotIncrease(source)))
-			: (source.RegisterOnTrue(() => BlockButDoNotIncrease(source)), source.RegisterOnFalse(() => Release(source)));
+			? (source.RegisterOnTrue(() => Release(source)), source.RegisterOnFalse(() => Block(source)))
+			: (source.RegisterOnTrue(() => Block(source)), source.RegisterOnFalse(() => Release(source)));
 	}
 
-	public void Toggle( object obj )
+	public (ActionCapsule, ActionCapsule) SyncWith(object key, IEventRegister releaseEvent, IEventRegister blockEvent)
+		=> (releaseEvent.Register(() => Release(key)), blockEvent.Register(() => Block(key)));
+
+	#endregion
+
+	#region Setup / Dispose
+
+	public void ClearLocks()
 	{
-		if( _semaphores != null && _semaphores.ContainsKey( obj ) ) Release( obj );
-		else Block( obj );
+		var wasFree = Free;
+		_locks?.Clear();
+
+		if (wasFree) return;
+
+		_releaseEvent?.Trigger();
+		_changeStateEvent?.Trigger(true);
 	}
 
-	public void Interact( object key, bool block )
+	public void Clear()
 	{
-		if( block ) BlockButDoNotIncrease( key );
-		else Release( key );
+		_locks?.Clear();
+		_blockEvent?.Clear();
+		_releaseEvent?.Clear();
+		_changeStateEvent?.Clear();
 	}
 
-	public bool BlockButDoNotIncrease( object obj ) => Block( obj, false );
-	public bool Block( object obj, bool increaseBlock = true, string nameDebug = "")
+	public void Kill()
 	{
-		if( obj == null )
-			return false;
-
-		bool trigger = Free;
-
-		SemaphoreObject s = null;
-		bool newKey = _semaphores == null || !_semaphores.TryGetValue( obj, out s );
-		if( newKey || increaseBlock )
-		{
-			if( newKey )
-			{
-				s = new SemaphoreObject();
-				s.NameDebug = nameDebug;
-				_semaphores ??= new();
-				_semaphores.Add( obj, s );
-			}
-			s.Value++;
-
-		}
-
-		if( trigger )
-		{
-			_blockEvent?.Trigger();
-			_changeStateEvent?.Trigger( false );
-		}
-
-		_onInteraction?.Trigger();
-
-		return newKey;
+		_blockEvent?.Kill();
+		_releaseEvent?.Kill();
+		_changeStateEvent?.Kill();
+		_locks?.Clear();
 	}
 
-	public void Release( object obj )
+	public Semaphore() {}
+	public Semaphore(object startingBlock) => Block(startingBlock);
+
+	private string KeyName(object obj)
 	{
-		if( Free || obj == null || _semaphores == null )
-			return;
-
-		SemaphoreObject s;
-		if( _semaphores.TryGetValue( obj, out s ) )
-		{
-			s.Value--;
-			if( s.Value == 0 )
-				_semaphores.Remove( obj );
-		}
-
-		if( Free )
-		{
-			_releaseEvent?.Trigger();
-			_changeStateEvent?.Trigger( true );
-		}
-
-		_onInteraction?.Trigger();
-	}
-
-	public virtual void Clear()
-	{
-		var initialState = Free;
-		_semaphores?.Clear();
-		if( !initialState && Free )
-		{
-			_releaseEvent?.Trigger();
-			_changeStateEvent?.Trigger( true );
-		}
-	}
-
-	public void Reset()
-	{
-		_semaphores?.Clear();
-
-		_blockEvent.Clear();
-		_releaseEvent.Clear();
-		_changeStateEvent.Clear();
-		_onInteraction.Clear();
-	}
-
-	string KeyName( object obj )
-	{
-		if( obj == this ) return "THIS";
-		if( obj is string ) return obj.ToStringOrNull();
+		if (obj == this) return "THIS";
+		if (obj is string) return obj.ToStringOrNull();
 		return obj.GetType().ToStringOrNull();
-		// return obj.ToStringOrNull();
 	}
 
-	public int GetBlockCount(object key)
-    {
-		if( _semaphores != null && _semaphores.TryGetValue(key, out SemaphoreObject s))
-			return s.Value;
-
-		return 0;
-    }
-
-	public bool HasBlocker(object key) => _semaphores != null && _semaphores.ContainsKey(key);
-
-	int _toStringCount;
 	public override string ToString()
 	{
-		if (Free) return $"Free Semaphore({GetHashCode()})";
+		if (Free)
+			return $"[FreeSemaphore({GetHashCode()})]";
 
-		if( _toStringCount > 0 ) return $"**InfinityLoopCondition_BlockedSemaphore({GetHashCode()})**";
-		_toStringCount++;
-		var elements = _semaphores != null ? string.Join( ", \n", _semaphores.ToList().ConvertAll( ( obj ) => $"{obj.Value.NameDebug}{KeyName( obj.Key.ToStringOrNull() )}({obj.Value.Value})" ) ) : "NULL";
-		_toStringCount--;
-		return $"( [Blocked Semaphore({GetHashCode()}) => {{ {elements} }}] )";
+		var elements = string.Join(",\n", _locks.Select(entry => $"{KeyName(entry.Key)}({entry.Value})"));
+
+		return $"[BlockedSemaphore({GetHashCode()})::\n{elements}]";
 	}
+
+	#if UNITY_EDITOR
+	public Dictionary<object, int> Locks => _locks;
+	#endif
+
+	#endregion
 }

@@ -17,7 +17,6 @@ public interface IValueStateSetter<T> where T : struct
 public interface IValueStateObserver<T> where T : struct
 {
 	T Value { get; }
-	T Get();
 	IEventRegister<T> OnChange { get; }
 }
 
