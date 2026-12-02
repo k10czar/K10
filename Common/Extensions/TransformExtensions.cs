@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Pool;
 
 namespace K10.Common
 {
@@ -61,6 +63,34 @@ namespace K10.Common
 
 				MatchLocalHierarchy(child, targetChild);
 			}
+		}
+
+		public static Transform FindCorrespondingTransform(this Transform sourceRoot, Transform otherRoot, Transform targetChild)
+		{
+			var indexes = ListPool<int>.Get();
+
+			var current = targetChild;
+
+			while (current != sourceRoot)
+			{
+				indexes.Add(current.GetSiblingIndex());
+				current = current.parent;
+
+				if (current == null)
+				{
+					Debug.LogError("Transform hierarchies are not the same!");
+					return null;
+				}
+			}
+
+			current = otherRoot;
+
+			foreach (var index in indexes)
+				current = current.GetChild(index);
+
+			ListPool<int>.Release(indexes);
+
+			return current;
 		}
 
 		public static GameObject CreateChild(this Transform parent, string name)
