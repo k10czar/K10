@@ -73,6 +73,9 @@ public static class FrameTimingDebug
 	static bool enabled = false;
 	static bool deep = false;
 
+	/// <summary>Every LogStart and LogEnd, also while this debug is disabled: for a tool that measures on its own.</summary>
+	public static event System.Action<string> Started, Ended;
+
 	[Conditional(ConstsK10.CODE_METRICS_CONDITIONAL)]
     public static void ToogleDeep() => deep = !deep;
 
@@ -114,8 +117,9 @@ public static class FrameTimingDebug
 	[Conditional(ConstsK10.CODE_METRICS_CONDITIONAL)]
 	public static void LogStart( string tag )
 	{
+		if( enabled ) CloseTag( tag );
+		Started?.Invoke( tag );
 		if( !enabled ) return;
-		LogEnd( tag );
 
 		var sw = StopwatchPool.RequestStarted();
 		_watches[tag] = sw;
@@ -143,7 +147,12 @@ public static class FrameTimingDebug
 	[Conditional(ConstsK10.CODE_METRICS_CONDITIONAL)]
 	public static void LogEnd( string tag )
 	{
-		if( !enabled ) return;
+		Ended?.Invoke( tag );
+		if( enabled ) CloseTag( tag );
+	}
+
+	static void CloseTag( string tag )
+	{
 
 		var stackSize = _callStack.Count;
 		if( stackSize == 0 ) return;

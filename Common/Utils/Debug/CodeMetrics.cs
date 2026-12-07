@@ -26,6 +26,11 @@ public static class CodeMetrics
 	public static ICodeMetricsReport FullReport => _fullReport;
 	public static ICodeMetricsPartialReport PartialReport => _partialReport;
 
+	/// <summary>Each finished measure (name, ms), with CODE_METRICS: for a tool that keeps its own report.</summary>
+#pragma warning disable 0067 // only raised with CODE_METRICS
+	public static event System.Action<string,double> Measured;
+#pragma warning restore 0067
+
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void Clear()
@@ -79,6 +84,7 @@ public static class CodeMetrics
 		var ms = sw.ReturnToPoolAndGetElapsedMs();
 		_currentRunningMetrics.Remove( code );
 		var codeToUse = string.IsNullOrEmpty(newNameToUse) ? code : newNameToUse;
+		Measured?.Invoke( codeToUse, ms );
 		var alreadyLogged = false;
 #if NOTIFY_METRICS
 		alreadyLogged = true;
