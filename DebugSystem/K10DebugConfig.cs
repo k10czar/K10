@@ -20,6 +20,7 @@ namespace K10.DebugSystem
         public List<string> validOwners = new();
 
         public List<string> customFlags = new();
+        private HashSet<string> _cachedFlags = new();
 
         private List<string> GetCorrespondingList(EDebugType debugType) => debugType switch
         {
@@ -87,12 +88,16 @@ namespace K10.DebugSystem
             Save();
         }
 
-        public bool CanDebugFlag(string flag) => customFlags.Contains(flag);
+        public bool CanDebugFlag(string flag) => _cachedFlags.Contains(flag);
 
         public void ToggleCustomFlag(string flag)
         {
-            if (!customFlags.Remove(flag))
+            if (!_cachedFlags.Remove(flag))
+            {
+                _cachedFlags.Add(flag);
                 customFlags.Add(flag);
+            }
+            else customFlags.Remove(flag);
 
             Save();
         }
@@ -110,15 +115,20 @@ namespace K10.DebugSystem
         public static K10DebugConfig Load()
         {
             var path = GetPath();
+            K10DebugConfig config;
 
             if (FileAdapter.Exists(path))
             {
                 var file = FileAdapter.ReadAsUTF8(path);
-                return JsonUtility.FromJson<K10DebugConfig>(file);
+                config = JsonUtility.FromJson<K10DebugConfig>(file);
+            }
+            else
+            {
+                config = new K10DebugConfig();
+                config.Save();
             }
 
-            var config = new K10DebugConfig();
-            config.Save();
+            config._cachedFlags = new HashSet<string>(config.customFlags);
 
             return config;
         }
