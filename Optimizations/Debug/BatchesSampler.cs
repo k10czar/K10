@@ -42,7 +42,11 @@ public class BatchesSampler : IStatisticsSampler
     {
         sample = 0;
 #if UNITY_EDITOR
+#if UNITY_6000_4_OR_NEWER
+        sample = UnityEditor.UnityStats.drawCalls;   // `batches` before Unity 6.4
+#else
         sample = UnityEditor.UnityStats.batches;
+#endif
 #elif DEVELOPMENT_BUILD
         if (!_recorder.Valid) return false;
         sample = _recorder.LastValue;
