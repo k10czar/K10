@@ -22,8 +22,11 @@ Still evolving...
 
 ## 🧰 Requirements
 
-- Unity 6. Checked on 6000.6: it compiles in an empty project once **Unity UI** (`com.unity.ugui`) is installed.
-- Some parts use what the project already has, such as Addressables, Mathematics, NaughtyAttributes or DOTween.
+Only **Unity UI** (`com.unity.ugui`).
+
+## 🤝 Extends other plugins
+
+None of these is required. When your project has them, K10 adds to what they do: Addressables, Mathematics, Burst, NaughtyAttributes, DOTween, the Input System, TextMesh Pro, VFX Graph and the Microsoft GDK.
 
 ## 📥 Install
 
@@ -64,10 +67,6 @@ git submodule add https://github.com/k10czar/K10.git "Assets/Plugins/K10/Core"
 | `Editor/Inspector` | Property drawers and inspector extensions |
 | `Editor/Reports` | Texture density and UI texture reports |
 | `Editor/Utils` | Define symbols, component search, editor icon and style catalogs |
-
-### Optional extensions
-
-`Extensions/` holds helpers for DOTween, the Input System, TextMesh Pro and VFX Graph.
 
 ## 🔌 Works with
 
