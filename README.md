@@ -1,7 +1,7 @@
 [logo]: https://github.com/k10czar/K10/raw/master/icon.png "Logo"
-![alt text][logo]
+![K10][logo]
 
-Library that help to work in Unity
+A library of runtime systems and editor tools for Unity.
 
 Scratched with [**Dungeonland**][DL]
 
@@ -13,51 +13,78 @@ Perfected in [**Relic Hunters Legend**][RHL]
 [SV]: https://www.starvikings.com
 [RHL]: https://www.relichunters.com.br
 
+Battle-tested in [**Hell Clock**][HC] and its expansion [**Cursed War**][CW]
+
+[HC]: https://store.steampowered.com/app/1782460/Hell_Clock/
+[CW]: https://store.steampowered.com/app/3774910/
+
 Still evolving...
 
-## Add as submodule on your Unity project repository
+## 🧰 Requirements
 
-``git submodule add https://github.com/k10czar/K10.git "Assets/Plugins/K10/Core"``
+- Unity 6. Checked on 6000.6: it compiles in an empty project once **Unity UI** (`com.unity.ugui`) is installed.
+- Some parts use what the project already has, such as Addressables, Mathematics, NaughtyAttributes or DOTween.
 
-## Samples
-//TO DO
+## 📥 Install
 
-## Check out for more K10 Modules
+Add it as a submodule of your Unity project's repository:
 
-[**GUI Skinner**](https://github.com/k10czar/GuiSkinner.git)
+```
+git submodule add https://github.com/k10czar/K10.git "Assets/Plugins/K10/Core"
+```
 
-[**DOTS Utils**](https://github.com/k10czar/K10-DOTS.git)
+## 🗺️ What is inside
 
-[**Audio Tools**](https://github.com/k10czar/K10-Audio.git)
+### Runtime
 
-[**Dialog Window System**](https://github.com/k10czar/K10-Dialog-Window-System.git) *
+| Folder | What it holds |
+|---|---|
+| `Common/EventSystem` | Events, validators and observable states |
+| `Common/Algorithm`, `Common/Utils` | Blackboard, cached collections, semaphores, random and general helpers |
+| `Common/IO`, `Common/Serialization` | File and PlayerPrefs persistence, binary serialization |
+| `Common/Math` | Geometry, interpolation and physics helpers |
+| `Services` | Service locator, random and pooled spawning services |
+| `Automation` | Operations, conditions and moments set up in the inspector |
+| `Executables` | Find objects or materials and run actions on them |
+| `Interactables` | Interactors, interactables, triggers and validators |
+| `HashedSO` | ScriptableObject collections with stable ids and soft references |
+| `Attributes` | Inspector attributes: read only, scene selector, bit masks and more |
+| `Addressables`, `Asset` | Lazy and hybrid asset references |
+| `Input` | Input groups and gestures |
+| `DebugSystem` | Logs by category and on-screen notifications |
+| `Optimizations`, `ScreenVisibilitySystem` | Load balancing, mesh combining, statistics and screen visibility checks |
+| `Porting` | Platform and hardware tiers, scaling per platform, Xbox (GDK) and Google Play services |
+| `Camera`, `GuiOrganizer`, `Trees` | Camera shake and facing, simple layout organizers, enum trees |
 
-[**Localization Tool**](https://bitbucket.org/roguesnail/k10-localization-tool.git) *
+### Editor
 
-###### *To get access our private modules please contact us
+| Folder | What it holds |
+|---|---|
+| `Editor/GUI`, `Editor/SkyxEditor` | Building blocks for custom inspectors and windows |
+| `Editor/Inspector` | Property drawers and inspector extensions |
+| `Editor/Reports` | Texture density and UI texture reports |
+| `Editor/Utils` | Define symbols, component search, editor icon and style catalogs |
 
-## How To remove the submodule
+### Optional extensions
 
-1.  Delete from the  _.gitmodules_  file:
+`Extensions/` holds helpers for DOTween, the Input System, TextMesh Pro and VFX Graph.
 
-	`[submodule "Assets/Plugins/K10/Core"]`
-	
-	`path = Assets/Plugins/K10/Core`
-	
-	`url = https://github.com/k10czar/K10.git`
-	
-2.  Delete from  _.git/config_:
+## 🔌 Works with
 
-	`[submodule "Assets/Plugins/K10/Core"]`
-	
-	`url = https://github.com/k10czar/K10.git`
-	
-	`active = true`
-	
-3.  Run:
+[**Unity Health Metrics**](https://github.com/k10czar/UnityHealthMetrics): with `HEALTH_METRICS` and `CODE_METRICS` defined, K10's own measures show up in its panel.
 
-	`git rm --cached "Assets/Plugins/K10/Core"`
+## 🧩 More K10 modules
 
-4.  Commit the superproject.
+- [**Audio Tools**](https://github.com/k10czar/K10-Audio)
+- [**Unity Shipyard**](https://github.com/k10czar/UnityShipyard): build, check and ship to Steam
+- [**Unity Health Metrics**](https://github.com/k10czar/UnityHealthMetrics): how your game runs on a player's machine
 
-5.  Delete the submodule folder _`Assets/Plugins/K10`_.
+## 🗑️ Remove the submodule
+
+```
+git submodule deinit -f "Assets/Plugins/K10/Core"
+git rm -f "Assets/Plugins/K10/Core"
+rm -rf ".git/modules/Assets/Plugins/K10/Core"
+```
+
+Then commit your project.
