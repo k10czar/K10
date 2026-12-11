@@ -1,28 +1,36 @@
+using System;
 using UnityEngine;
 
-[System.Serializable]
+[Serializable]
 public class FloatState : INumericValueState<float>, ICustomDisposableKill
 {
-	[SerializeField] float _value;
-	[System.NonSerialized] private EventSlot<float> _onChange;
+	[SerializeField] private float _value;
 
-	public float Value { get => _value; set => Setter(value); }
+	private EventSlot<float> _onChange;
 
-	public float Get() { return _value; }
+	public float Value
+	{
+		get => _value;
+		set => Setter(value);
+	}
 
-	public void SetInt( int value ) { Setter( value ); }
+	public float Get() => _value;
 
 	public virtual void Setter(float value)
 	{
 		var diff = _value - value;
-		if (diff < MathAdapter.EP2 && diff > MathAdapter.NEG_EP2) return;
+		if (diff is < MathAdapter.EP2 and > MathAdapter.NEG_EP2)
+			return;
+
 		_value = value;
 		_onChange?.Trigger(value);
 	}
 
 	public void Increment(float increment)
 	{
-		if (increment < MathAdapter.EP2 && increment > MathAdapter.NEG_EP2) return;
+		if (increment is < MathAdapter.EP2 and > MathAdapter.NEG_EP2)
+			return;
+
 		Setter(_value + increment);
 	}
 
@@ -32,15 +40,12 @@ public class FloatState : INumericValueState<float>, ICustomDisposableKill
 		_onChange = null;
 	}
 
-	public void Recycle()
-	{
-		_onChange.Clear();
-	}
+	public void Recycle() => _onChange?.Clear();
 
 	public IEventRegister<float> OnChange => Lazy.Request(ref _onChange);
 
 	public FloatState() : this(0) {}
-	public FloatState( float initialValue ) { _value = initialValue; }
+	public FloatState(float initialValue) => _value = initialValue;
 
-	public override string ToString() { return $"FS({_value})"; }
+	public override string ToString() => $"FS({_value})";
 }
