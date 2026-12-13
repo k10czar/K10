@@ -72,8 +72,9 @@ namespace Rogue.RNG
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float NextFloat(RandomSource rng, float min, float max) => (rng ?? DefaultSource).NextFloat(min, max);
 
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float NextGaussian() => DefaultSource.NextGaussian();
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int NextInt() => DefaultSource.NextInt();
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
