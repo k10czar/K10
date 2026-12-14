@@ -15,6 +15,7 @@ public class BakedList<T> : IDisposable
 		var len = originals.Count;
 		while (bakedList.Count < len) bakedList.Add(default);
 		for (int i = 0; i < len; i++) bakedList[i] = originals[i];
+		if (bakedList.Count > len) bakedList.RemoveRange(len, bakedList.Count - len);
 		_dirty = false;
 	}
 
