@@ -78,7 +78,7 @@ namespace K10.Common
 
 				if (current == null)
 				{
-					Debug.LogError("Transform hierarchies are not the same!");
+					Debug.LogError($"Transform hierarchies are not the same! {targetChild.name}");
 					return null;
 				}
 			}

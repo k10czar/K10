@@ -1,58 +1,93 @@
-using System;
-using System.Runtime.CompilerServices;
+﻿using System;
+using System.Collections.Generic;
+using Unity.Collections.LowLevel.Unsafe;
+using UnityEngine;
 
-public static class MaskExtensions
+namespace Rogue.Helpers
 {
-	const MethodImplOptions AggrInline = MethodImplOptions.AggressiveInlining;
+    public static class MaskExtensions
+    {
+        public static bool FitsMask(this int value, int mask) => ((1 << value) & mask) != 0;
+        public static bool MasksIntersect(this int mask1, int mask2) => (mask1 & mask2) != 0;
+        public static bool MaskContainsAll(this int mask, int mustHaveMask) => (mask & mustHaveMask) == mustHaveMask;
+        public static bool MaskContainsOnly(this int value, int exclusiveMask)
+            => ((value & exclusiveMask) != 0 && (value & ~exclusiveMask) == 0);
 
-	[MethodImpl( AggrInline )] public static bool AsMaskContains<T>( this T data, T mask ) where T : struct, IConvertible => ( data.ToInt32( null ) & mask.ToInt32( null ) ) == mask.ToInt32( null );
-	[MethodImpl( AggrInline )] public static bool AsMaskContainsID<T>(this T mask, T elementID) where T : struct, IConvertible => mask.ToInt32(null).AsMaskContains(1 << elementID.ToInt32(null));
+        public static bool HasAtMostASingleBitSet(this int mask) => (mask & (mask - 1)) == 0;
 
-	[MethodImpl( AggrInline )] public static void AsMaskRefWith<T>( this ref int mask, T element ) where T : struct, IConvertible => mask |= element.ToInt32( null );
-	[MethodImpl( AggrInline )] public static void AsMaskRefSet( this ref int mask, int id, bool value )
-	{
-		if( value ) mask |= 1 << id;
-		else mask &= ~( 1 << id );
-	}
+        public static int GetBitMaskIndex(this int mask)
+        {
+            Debug.Assert(mask.HasAtMostASingleBitSet(), "Calling GetMaskBitIndex on a multi bit mask!");
 
-	[MethodImpl( AggrInline )] public static int AsMaskWith<T>( this int mask, T element ) where T : struct, IConvertible => mask |= element.ToInt32( null );
-	[MethodImpl( AggrInline )] public static int AsMaskSet( this int mask, int id, bool value )
-	{
-		if( value ) mask |= 1 << id;
-		else mask &= ~( 1 << id );
-		return mask;
-	}
+            for (var i = 0; i < 32; i++)
+            {
+                if ((mask & (1 << i)) != 0)
+                    return i;
+            }
 
-	public static string DebugMaskValues<T>( this T mask ) where T : struct, IConvertible
-	{
-		string str = "";
-		var intMask = mask.ToInt32(null);
-		foreach( T t in System.Enum.GetValues( typeof(T) ) )
-		{
-			if( ( intMask & t.ToInt32(null) ) == 0 ) continue;
-			if( string.IsNullOrEmpty( str ) ) str += t.ToStringOrNull();
-			else str += $", {t.ToStringOrNull()}";
-		}
-		return str;
-	}
+            return -1;
+        }
 
-	public static void WriteBitsAsRef( this ref int data, int initialBit, int bitCount, int value )
-	{
-		data = WriteBits( data, initialBit, bitCount, value );
-	}
+        public static int CountBitsSet(this int mask)
+        {
+            var bitsSet = 0;
 
+            for (var tmp = mask; tmp != 0; tmp >>= 1)
+                bitsSet += tmp & 1;
 
-	public static int WriteBits(this int data, int initialBit, int bitCount, int value)
-	{
-		var mask = ((1 << bitCount) - 1) << initialBit;
-		data = data & (~mask);
+            return bitsSet;
+        }
 
-		return data | ((value << initialBit) & mask);
-	}
+        public static int ToMaskWithFirstXSet(this int setCount) => (1 << setCount) - 1;
 
-	public static int ReadBits(this int data, int initialBit, int bitCount)
-	{
-		var mask = ((1 << bitCount) - 1) << initialBit;
-		return (data & mask) >> initialBit;
-	}
+        public static List<int> ExtractMaskIndexes(this uint mask)
+        {
+            var flagged = new List<int>();
+
+            for (var i = 0; i < 32; i++)
+            {
+                if ((mask & (1 << i)) != 0) flagged.Add(i);
+            }
+
+            return flagged;
+        }
+
+        public static List<int> SplitMask(this int mask, int validCount=-1)
+        {
+            var flagged = new List<int>();
+            mask &= validCount;
+
+            while (mask != 0)
+            {
+                var bit = mask & -mask;
+                flagged.Add(bit);
+                mask &= mask - 1;
+            }
+
+            return flagged;
+        }
+
+        public static List<T> SplitMask<T>(this int mask, int validCount=-1) where T : Enum
+        {
+            var flagged = new List<T>();
+            mask &= validCount;
+
+            while (mask != 0)
+            {
+                var bit = mask & -mask;
+                flagged.Add(UnsafeUtility.As<int, T>(ref bit));
+                mask &= mask - 1;
+            }
+
+            return flagged;
+        }
+
+        public static string DebugMask<T>(this int mask, int validCount=-1) where T : unmanaged, Enum
+        {
+            Debug.Assert(typeof(T).GetCustomAttributes(typeof(FlagsAttribute), false) != null, $"Checking mask of non Flags enum: {typeof(T)}");
+            return string.Join(", ", SplitMask<T>(mask, validCount));
+        }
+
+        public static string DebugMask(this int mask) => mask == -1 ? "FULL MASK" : string.Join(", ", SplitMask(mask));
+    }
 }

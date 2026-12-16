@@ -2,7 +2,7 @@
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Rogue.REditor
+namespace Rogue.Helpers
 {
     public static class StringExtensions
     {

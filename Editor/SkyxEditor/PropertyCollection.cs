@@ -303,7 +303,7 @@ namespace Rogue.REditor
             list.DoList(rect);
         }
 
-        private void ResetAndDraw(ref Rect rect, SerializedProperty property)
+        public void ResetAndDraw(ref Rect rect, SerializedProperty property)
         {
             if (property.IsIList())
             {
@@ -389,11 +389,8 @@ namespace Rogue.REditor
 
             foreach (var field in fields)
             {
-                var property = Get(field, false);
                 total += SkyxStyles.ElementsMargin;
-
-                if (ReorderableListCache.TryGet(property, out var list)) total += list.GetHeight();
-                else total += EditorGUI.GetPropertyHeight(property, true);
+                total += GetPropertyHeight(field);
             }
 
             return total;
@@ -405,21 +402,21 @@ namespace Rogue.REditor
 
             foreach (var (field, property) in _properties)
             {
-                if (excludeFields.Contains(field)) continue;
+                if (excludeFields.Contains(field))
+                    continue;
 
                 total += SkyxStyles.ElementsMargin;
-
-                if (ReorderableListCache.TryGet(property, out var list)) total += list.GetHeight();
-                else total += EditorGUI.GetPropertyHeight(property, true);
+                total += GetPropertyHeight(property);
             }
 
             return total;
         }
 
         public float GetPropertyHeight(string propertyName, bool isBacking = false)
-        {
-            if (!TryGet(propertyName, isBacking, out var property)) return 0;
+            => TryGet(propertyName, isBacking, out var property) ? GetPropertyHeight(property) : 0;
 
+        public float GetPropertyHeight(SerializedProperty property)
+        {
             return ReorderableListCache.TryGet(property, out var list)
                 ? list.GetHeight()
                 : EditorGUI.GetPropertyHeight(property, true);
@@ -436,6 +433,8 @@ namespace Rogue.REditor
         }
 
         public int PropertyCountExcluding(params string[] excludeFields) => _properties.Keys.Except(excludeFields).Count();
+
+        public IEnumerable<SerializedProperty> AllProperties => _properties.Values;
 
         public IEnumerable<SerializedProperty> IterateExcluding(params string[] except)
         {

@@ -77,17 +77,22 @@ namespace K10.DebugSystem
 
         #region Can Debug
 
+        #if INGAME_DEBUG
+
         public static bool CanLog<T>(this ILoggable<T> obj, bool verbose = false) where T : DebugCategory, new()
-        {
-            return K10DebugSystem.CanDebug<T>(verbose) && K10DebugSystem.CheckDebugOwners(obj.LogOwners);
-        }
+            => K10DebugSystem.CanDebug<T>(verbose) && K10DebugSystem.CheckDebugOwners(obj.LogOwners);
 
         public static bool CanDebugVisuals<T>(this ILoggable<T> obj) where T : DebugCategory, new()
-        {
-            return K10DebugSystem.ShowVisuals<T>() && K10DebugSystem.CheckDebugOwners(obj.LogOwners);
-        }
+            => K10DebugSystem.ShowVisuals<T>() && K10DebugSystem.CheckDebugOwners(obj.LogOwners);
 
-        public static bool SkipVisuals<T>(this ILoggable<T> obj) where T : DebugCategory, new() => !CanDebugVisuals(obj);
+        public static bool SkipVisuals<T>(this ILoggable<T> obj) where T : DebugCategory, new()
+            => !CanDebugVisuals(obj);
+
+        #else
+        public static bool CanLog<T>(this ILoggable<T> obj, bool verbose = false) where T : DebugCategory, new() => false;
+        public static bool CanDebugVisuals<T>(this ILoggable<T> obj) where T : DebugCategory, new() => false;
+        public static bool SkipVisuals<T>(this ILoggable<T> obj) where T : DebugCategory, new() => false;
+        #endif
 
         public static Color LogColor<T>(this ILoggable<T> obj) where T : DebugCategory, new() => K10Log<T>.Category.Color;
 
