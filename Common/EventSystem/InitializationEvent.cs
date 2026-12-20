@@ -1,93 +1,75 @@
 ﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 
-public class InitializationEvent : ICustomDisposableKill
+public class InitializationEvent
 {
-    private readonly EventSlot initialized = new();
-    private bool isInitialized;
+    private readonly List<Action> _pendingCallbacks = new();
+    private bool _isInitialized;
 
     public void SetReady()
     {
-        Debug.Assert(!isInitialized, "Already initialized!");
+        Debug.Assert(!_isInitialized, "Already initialized!");
 
-        initialized.Trigger();
-        initialized.Kill();
+        for (var index = 0; index < _pendingCallbacks.Count; index++)
+        {
+            var callback = _pendingCallbacks[index];
+            callback.Invoke();
+        }
 
-        isInitialized = true;
+        _pendingCallbacks.Clear();
+        _isInitialized = true;
     }
 
     public void CallWhenReady(Action callback)
     {
-        if (isInitialized) callback.Invoke();
-        else initialized.Register(callback);
+        if (_isInitialized) callback.Invoke();
+        else _pendingCallbacks.Add(callback);
     }
-
-    public void CallWhenReady(InitializationEvent otherInitialization, Action callback)
-    {
-        if (isInitialized) otherInitialization.CallWhenReady(callback);
-        else initialized.Register(() => otherInitialization.CallWhenReady(callback));
-    }
-
-    public static implicit operator bool (InitializationEvent v) => v.isInitialized;
-
-    public InitializationEvent(bool startReady = false)
-    {
-        if (startReady) SetReady();
-    }
-
-    public void Kill() => initialized.Kill();
 
     public void Clear()
     {
-        isInitialized = false;
-        initialized.Clear();
+        _pendingCallbacks.Clear();
+        _isInitialized = false;
     }
+
+    public static implicit operator bool (InitializationEvent v) => v._isInitialized;
 }
 
-public class InitializationEvent<T> : ICustomDisposableKill
+public class InitializationEvent<T>
 {
-    private T source;
+    private T _source;
 
-    private readonly EventSlot<T> initialized = new();
-    private bool isInitialized;
+    private readonly List<Action<T>> _pendingCallbacks = new();
+    private bool _isInitialized;
 
     public void SetReady(T sourceRef)
     {
-        Debug.Assert(!isInitialized, "Already initialized!");
+        Debug.Assert(!_isInitialized, "Already initialized!");
 
-        source = sourceRef;
+        _source = sourceRef;
 
-        initialized.Trigger(source);
-        initialized.Kill();
+        for (var index = 0; index < _pendingCallbacks.Count; index++)
+        {
+            var callback = _pendingCallbacks[index];
+            callback.Invoke(_source);
+        }
 
-        isInitialized = true;
-    }
-
-    public void CallWhenReady(Action callback)
-    {
-        if (isInitialized) callback.Invoke();
-        else initialized.Register(callback);
+        _pendingCallbacks.Clear();
+        _isInitialized = true;
     }
 
     public void CallWhenReady(Action<T> callback)
     {
-        if (isInitialized) callback.Invoke(source);
-        else initialized.Register(callback);
+        if (_isInitialized) callback.Invoke(_source);
+        else _pendingCallbacks.Add(callback);
     }
-
-    public void CallWhenReady<U>(InitializationEvent<U> otherInitialization, Action callback)
-    {
-        if (isInitialized) otherInitialization.CallWhenReady(callback);
-        else initialized.Register(() => otherInitialization.CallWhenReady(callback));
-    }
-
-    public static implicit operator bool (InitializationEvent<T> v) => v.isInitialized;
-
-    public void Kill() => initialized.Kill();
 
     public void Clear()
     {
-        isInitialized = false;
-        initialized.Clear();
+        _pendingCallbacks.Clear();
+        _isInitialized = false;
     }
+
+    public static implicit operator bool (InitializationEvent<T> v) => v._isInitialized;
 }
