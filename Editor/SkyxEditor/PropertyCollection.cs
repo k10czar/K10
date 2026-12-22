@@ -217,7 +217,6 @@ namespace Rogue.REditor
         #endregion
 
         private readonly SerializedObject _root;
-        private readonly Object _owner;
         private readonly string _propertyPath;
 
         public SerializedProperty MainProperty { get; private set; }
@@ -493,18 +492,12 @@ namespace Rogue.REditor
 
         private PropertyCollection(SerializedObject root, string path)
         {
-            this._root = root;
-
-            _owner = root.targetObject;
+            _root = root;
             _propertyPath = path;
 
             root.Update();
             Setup();
-
-            LogOwners = new[] { _owner };
         }
-
-        public Object[] LogOwners { get; }
 
         #endregion
     }

@@ -175,7 +175,7 @@ namespace Rogue.KeyZSystem.REditor
 
                     Debug.LogError($"<color={Colors.Console.Danger.ToHexRGB()}>Something really strange happened!</color> SORef VALUE = {existing} | PATH = {target}\nat property path: {property.propertyPath}", existing.SourceObj);
 
-                    target = existing.SourceObj;
+                    target = existing.SourceSO;
                     property.FindPropertyRelative("refPath").stringValue = AssetDatabase.GetAssetPath(target);
                     property.Apply();
 
@@ -204,7 +204,7 @@ namespace Rogue.KeyZSystem.REditor
             {
                 var existing = capsule.Get(wrongPathKey);
 
-                target = existing.SourceObj;
+                target = existing.SourceSO;
                 property.FindPropertyRelative("refPath").stringValue = AssetDatabase.GetAssetPath(target);
                 property.Apply();
 

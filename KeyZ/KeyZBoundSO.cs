@@ -2,9 +2,10 @@
 
 namespace Rogue.KeyZSystem
 {
-    public abstract class KeyZBoundSOBase : ScriptableObject
+    public abstract class KeyZBoundSOBase : ScriptableObject, IKeyZBoundObj
     {
         public abstract KeyZ Key { get; }
+        public Object SourceObj => this;
 
         public virtual bool Setup(bool force = false) => false;
 

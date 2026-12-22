@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using Rogue.KeyZSystem;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -123,58 +123,40 @@ namespace K10.DebugSystem
 
         #region Debug Owners
 
-        public static Func<Object, string> getOwnerKey;
-
         public static EDebugOwnerBehaviour DebugOwnerBehaviour => _config.ownerBehaviour;
         public static void ToggleOwnerBehaviour() => _config.ToggleOwnerBehaviour();
 
-        public static List<string> ValidOwners => _config.validOwners;
-        public static void ToggleValidOwner(string target) => _config.ToggleValidOwner(target);
-        public static void ToggleValidOwner(Object target) => _config.ToggleValidOwner(getOwnerKey(target));
+        public static List<KeyZ> ValidOwners => _config.validOwners;
+        public static void ToggleValidOwner(KeyZ target) => _config.ToggleValidOwner(target);
+        public static void ToggleValidOwner(Object target) => _config.ToggleValidOwner(target);
         public static void ClearValidOwners() => _config.ClearValidOwners();
 
-        public static string DefaultGetOwnerKey(Object target) => target switch
+        public static bool ForceCheckDebugOwners(params IKeyZBoundObj[] requesters) => CheckDebugOwners(requesters, true);
+
+        public static bool CheckDebugOwners(IReadOnlyList<IKeyZBoundObj> requesters, bool alwaysCheck = false)
         {
-            null => null,
-            Component component => component.gameObject.name,
-            GameObject gameObject => gameObject.name,
-            ScriptableObject scriptableObject => scriptableObject.name,
-            _ => throw new NotImplementedException()
-        };
+            var behaviour = DebugOwnerBehaviour;
+            if (behaviour is EDebugOwnerBehaviour.Ignore && !alwaysCheck) return true;
 
-        private static GameObject GetGameObject(Object target) => target switch
-        {
-            Component component => component.gameObject,
-            GameObject gameObject => gameObject,
-            _ => null,
-        };
+            var requireAll = behaviour is EDebugOwnerBehaviour.AllOwnersListed;
+            var hasOwner = false;
 
-        #if UNITY_EDITOR
-        private static bool IsSelection(Object candidate) => UnityEditor.Selection.activeGameObject == GetGameObject(candidate);
-        #endif
-
-        public static bool ForceCheckDebugOwners(params Object[] requesters) => CheckDebugOwners(requesters, true);
-
-        public static bool CheckDebugOwners(IEnumerable<Object> requesters, bool alwaysCheck = false)
-        {
-            if (DebugOwnerBehaviour is EDebugOwnerBehaviour.Ignore && !alwaysCheck) return true;
-
-            var count = requesters.Count();
-            var keys = requesters.Select(getOwnerKey);
-            var intersectCount = _config.validOwners.Intersect(keys).Count();
-
-            return DebugOwnerBehaviour switch
+            for (var i = 0; i < requesters.Count; i++)
             {
-                EDebugOwnerBehaviour.Ignore or
-                EDebugOwnerBehaviour.AnyOwnerListed => intersectCount > 0,
-                EDebugOwnerBehaviour.AllOwnersListed => intersectCount == count,
+                var key = requesters[i]?.Key;
+                if (key == null || key.Value == 0) continue;
 
-                #if UNITY_EDITOR
-                EDebugOwnerBehaviour.AnyListedAndSelected => intersectCount > 0 && requesters.Any(IsSelection),
-                #endif
+                var isListed = _config.IsValidOwner(key.Value);
+                if (requireAll)
+                {
+                    if (!isListed) return false;
+                }
+                else if (isListed) return true;
 
-                _ => throw new ArgumentOutOfRangeException()
-            };
+                hasOwner = true;
+            }
+
+            return requireAll && hasOwner;
         }
 
         #endregion
@@ -198,7 +180,6 @@ namespace K10.DebugSystem
         static K10DebugSystem()
         {
             _config = K10DebugConfig.Load();
-            getOwnerKey = DefaultGetOwnerKey;
 
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
             SceneManager.sceneUnloaded += OnSceneUnloaded;

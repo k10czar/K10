@@ -5,7 +5,6 @@
         Ignore,
         AnyOwnerListed,
         AllOwnersListed,
-        AnyListedAndSelected,
     }
 
     public enum EDebugType

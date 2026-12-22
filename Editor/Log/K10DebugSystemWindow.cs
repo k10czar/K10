@@ -145,7 +145,7 @@ public class K10DebugSystemWindow : EditorWindow
         endRect.x += 30;
 
         EditorGUI.LabelField(rect, $"{index}", K10GuiStyles.basicCenterStyle);
-        var text = K10DebugSystem.ValidOwners[index];
+        var text = K10DebugSystem.ValidOwners[index].DisplayName;
         EditorGUI.LabelField(endRect, text);
     }
 

@@ -1,5 +1,6 @@
+using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
+using Rogue.KeyZSystem;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
@@ -9,13 +10,13 @@ namespace K10.DebugSystem
     [NoAutoStaticsCleanup]
     public static class LoggableDefaults
     {
-        public static readonly Object[] NullOwners = { null };
+        public static readonly IKeyZBoundObj[] NullOwners = { null };
     }
 
     public interface ILoggableBase
     {
-        Object[] LogOwners => LoggableDefaults.NullOwners;
-        Object MainLogOwner => LogOwners[0];
+        IReadOnlyList<IKeyZBoundObj> LogOwners => LoggableDefaults.NullOwners;
+        Object MainLogOwner => LogOwners[0]?.SourceObj;
     }
 
     public interface ILoggable<T> : ILoggableBase
@@ -34,7 +35,7 @@ namespace K10.DebugSystem
         [HideInCallstack, Conditional(K10Log.ConditionalDirective)]
         public static void Log<T>(this ILoggable<T> obj, string message, Object consoleTarget) where T : DebugCategory, new()
         {
-            K10Log<T>.Log(LogSeverity.Info, message, false, consoleTarget, obj.LogOwners.Append(consoleTarget));
+            K10Log<T>.Log(LogSeverity.Info, message, false, consoleTarget, obj.LogOwners);
         }
 
         [HideInCallstack, Conditional(K10Log.ConditionalDirective)]
@@ -46,7 +47,7 @@ namespace K10.DebugSystem
         [HideInCallstack, Conditional(K10Log.ConditionalDirective)]
         public static void LogVerbose<T>(this ILoggable<T> obj, string message, Object consoleTarget, bool isVerbose = true) where T : DebugCategory, new()
         {
-            K10Log<T>.Log(LogSeverity.Warning, message, isVerbose, consoleTarget, obj.LogOwners.Append(consoleTarget));
+            K10Log<T>.Log(LogSeverity.Warning, message, isVerbose, consoleTarget, obj.LogOwners);
         }
 
         [HideInCallstack, Conditional(K10Log.ConditionalDirective)]
@@ -58,7 +59,7 @@ namespace K10.DebugSystem
         [HideInCallstack, Conditional(K10Log.ConditionalDirective)]
         public static void LogError<T>(this ILoggable<T> obj, string message, Object consoleTarget) where T : DebugCategory, new()
         {
-            K10Log<T>.Log(LogSeverity.Error, message, false, consoleTarget, obj.LogOwners.Append(consoleTarget));
+            K10Log<T>.Log(LogSeverity.Error, message, false, consoleTarget, obj.LogOwners);
         }
 
         [HideInCallstack, Conditional(K10Log.ConditionalDirective)]

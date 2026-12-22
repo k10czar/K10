@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using Rogue.KeyZSystem;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace K10.DebugSystem
 {
@@ -17,7 +19,8 @@ namespace K10.DebugSystem
         public List<string> hide = new();
 
         public EDebugOwnerBehaviour ownerBehaviour = EDebugOwnerBehaviour.Ignore;
-        public List<string> validOwners = new();
+        [SerializeReference] public List<KeyZ> validOwners = new();
+        private HashSet<int> _validOwnerValues = new();
 
         public List<string> customFlags = new();
         private HashSet<string> _cachedFlags = new();
@@ -65,19 +68,36 @@ namespace K10.DebugSystem
             if( save ) Save();
         }
 
-        public void ToggleValidOwner(string target)
-        {
-            if (string.IsNullOrEmpty(target)) return;
+        public bool IsValidOwner(int keyValue) => _validOwnerValues.Contains(keyValue);
 
-            if (!validOwners.Remove(target))
+        public void ToggleValidOwner(KeyZ target)
+        {
+            if (_validOwnerValues.Remove(target.Value))
+                validOwners.RemoveAll(owner => owner.Value == target.Value);
+            else
+            {
+                _validOwnerValues.Add(target.Value);
                 validOwners.Add(target);
+            }
 
             Save();
+        }
+
+        public void ToggleValidOwner(Object target)
+        {
+            var owner = target is GameObject gameObject
+                ? gameObject.GetComponent<IKeyZBoundObj>()
+                : target as IKeyZBoundObj;
+
+            if (owner == null) return;
+
+            ToggleValidOwner(owner.Key);
         }
 
         public void ClearValidOwners()
         {
             validOwners.Clear();
+            _validOwnerValues.Clear();
             Save();
         }
 
@@ -120,7 +140,14 @@ namespace K10.DebugSystem
             if (FileAdapter.Exists(path))
             {
                 var file = FileAdapter.ReadAsUTF8(path);
-                config = JsonUtility.FromJson<K10DebugConfig>(file);
+
+                try { config = JsonUtility.FromJson<K10DebugConfig>(file); }
+                catch (Exception exception)
+                {
+                    Debug.LogWarning($"Resetting invalid {SaveKey}: {exception.Message}");
+                    config = new K10DebugConfig();
+                    config.Save();
+                }
             }
             else
             {
@@ -128,7 +155,15 @@ namespace K10.DebugSystem
                 config.Save();
             }
 
+            if (!Enum.IsDefined(typeof(EDebugOwnerBehaviour), config.ownerBehaviour))
+                config.ownerBehaviour = EDebugOwnerBehaviour.Ignore;
+
+            config.validOwners.RemoveAll(owner => owner == null);
+
             config._cachedFlags = new HashSet<string>(config.customFlags);
+            config._validOwnerValues = new HashSet<int>();
+            foreach (var owner in config.validOwners)
+                config._validOwnerValues.Add(owner.Value);
 
             return config;
         }

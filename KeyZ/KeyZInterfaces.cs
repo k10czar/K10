@@ -14,8 +14,8 @@ namespace Rogue.KeyZSystem
         public Object SourceObj { get; }
     }
 
-    public interface IKeyZBoundSOData : IKeyZBound
+    public interface IKeyZBoundSOData : IKeyZBoundObj
     {
-        public KeyZBoundSOBase SourceObj { get; set; }
+        public KeyZBoundSOBase SourceSO { get; set; }
     }
 }

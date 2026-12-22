@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using System.Text;
+using Rogue.KeyZSystem;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
@@ -24,7 +24,7 @@ namespace K10.DebugSystem
             => severity is LogSeverity.Error || typeof(T) == typeof(TempDebug);
 
         [HideInCallstack, Conditional(K10Log.ConditionalDirective)]
-        public static void Log(LogSeverity severity, string log, bool verbose, Object consoleTarget, IEnumerable<Object> owners)
+        public static void Log(LogSeverity severity, string log, bool verbose, Object consoleTarget, IReadOnlyList<IKeyZBoundObj> owners)
         {
             try
             {
@@ -37,7 +37,7 @@ namespace K10.DebugSystem
         }
 
         [HideInCallstack, Conditional(K10Log.ConditionalDirective)]
-        public static void ReallyLog(LogSeverity severity, string log, Object consoleTarget, IEnumerable<Object> owners)
+        public static void ReallyLog(LogSeverity severity, string log, Object consoleTarget, IReadOnlyList<IKeyZBoundObj> owners)
         {
             try
             {
@@ -61,19 +61,26 @@ namespace K10.DebugSystem
         public static void Log(LogSeverity severity, string log) => Log(severity, log, severity is LogSeverity.Warning, null, LoggableDefaults.NullOwners);
 
         [HideInCallstack, Conditional(K10Log.ConditionalDirective)]
-        public static void Log(LogSeverity severity, string log, Object consoleTarget) => Log(severity, log, severity is LogSeverity.Warning, consoleTarget, new[] { consoleTarget });
+        public static void Log(LogSeverity severity, string log, Object consoleTarget) => Log(severity, log, severity is LogSeverity.Warning, consoleTarget, LoggableDefaults.NullOwners);
 
         [HideInCallstack, Conditional(K10Log.ConditionalDirective)]
-        public static void Log(string log, Object consoleTarget = null) => Log(LogSeverity.Info, log, false, consoleTarget, new[] { consoleTarget });
+        public static void Log(string log, Object consoleTarget = null) => Log(LogSeverity.Info, log, false, consoleTarget, LoggableDefaults.NullOwners);
 
         [HideInCallstack, Conditional(K10Log.ConditionalDirective)]
-        public static void LogVerbose(string log, Object consoleTarget = null) => Log(LogSeverity.Warning, log, true, consoleTarget, new[] { consoleTarget });
+        public static void LogVerbose(string log, Object consoleTarget = null) => Log(LogSeverity.Warning, log, true, consoleTarget, LoggableDefaults.NullOwners);
 
-        private static string GetOwnersDebugStr(IEnumerable<Object> owners)
+        private static string GetOwnersDebugStr(IReadOnlyList<IKeyZBoundObj> owners)
         {
-            return owners != LoggableDefaults.NullOwners && owners != null && owners.Any()
-                ? $"\nOwners: {string.Join(", ", owners)}"
-                : string.Empty;
+            if (owners == LoggableDefaults.NullOwners || owners == null) return string.Empty;
+
+            var names = new List<string>(owners.Count);
+            for (var i = 0; i < owners.Count; i++)
+            {
+                if (owners[i] != null)
+                    names.Add(owners[i].Key.DisplayName);
+            }
+
+            return names.Count > 0 ? $"\nOwners: {string.Join(", ", names)}" : string.Empty;
         }
     }
 
