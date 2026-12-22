@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using System;
 using K10.EventSystem;
+using Rogue.Helpers;
 using UnityEngine.Pool;
 
 public class EventSlot : IEvent, ICustomDisposableKill
@@ -13,6 +14,7 @@ public class EventSlot : IEvent, ICustomDisposableKill
 	public int EventsCount => _listeners?.Count ?? 0;
 	public bool HasListeners => EventsCount > 0;
 
+	[AggressiveHideCallstack]
 	public void Trigger()
 	{
 		if (_killed)
@@ -110,6 +112,7 @@ public class EventSlot<T> : IEvent<T>, ICustomDisposableKill
 	public int EventsCount => _listeners?.Count ?? 0;
 	public bool HasListeners => EventsCount > 0;
 
+	[AggressiveHideCallstack]
 	public void Trigger(T t)
 	{
 		if (_killed)
@@ -222,6 +225,7 @@ public class EventSlot<T,K> : IEvent<T,K>, ICustomDisposableKill
 	public int EventsCount => _listeners?.Count ?? 0;
 	public bool HasListeners => EventsCount > 0;
 
+	[AggressiveHideCallstack]
 	public void Trigger(T t, K k)
 	{
 		if (_killed)
@@ -349,6 +353,7 @@ public class EventSlot<T, K, L> : IEvent<T, K, L>, ICustomDisposableKill
 	public int EventsCount => _listeners?.Count ?? 0;
 	public bool HasListeners => EventsCount > 0;
 
+	[AggressiveHideCallstack]
 	public void Trigger(T t, K k, L l)
 	{
 		if (_killed)
