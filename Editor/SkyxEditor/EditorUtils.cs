@@ -382,6 +382,99 @@ namespace Rogue.REditor
             return matches;
         }
 
+        public readonly struct ConsoleEntry
+        {
+            public readonly LogType Type;
+            public readonly string Message;
+            public readonly string StackTrace;
+
+            public ConsoleEntry(LogType type, string message, string stackTrace)
+            {
+                Type = type;
+                Message = message;
+                StackTrace = stackTrace;
+            }
+        }
+
+        /// <summary>
+        /// Returns every entry not yet cleared, in console order, ignoring the search text, the severity toggles and Collapse.
+        /// </summary>
+        public static List<ConsoleEntry> GetAllConsoleEntries()
+        {
+            const BindingFlags staticFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            const BindingFlags instanceFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+            // Bits from the internal UnityEditor.ConsoleWindow.ConsoleFlags
+            const int collapseFlag = 1 << 0;
+            const int severityFlags = (1 << 7) | (1 << 8) | (1 << 9);
+
+            var logEntriesType = Type.GetType("UnityEditor.LogEntries, UnityEditor");
+            var logEntryType = Type.GetType("UnityEditor.LogEntry, UnityEditor");
+
+            var consoleFlagsProperty = logEntriesType!.GetProperty("consoleFlags", staticFlags);
+            var getFilterMethod = logEntriesType.GetMethod("GetFilteringText", staticFlags);
+            var setFilterMethod = logEntriesType.GetMethod("SetFilteringText", staticFlags);
+            var startMethod = logEntriesType.GetMethod("StartGettingEntries", staticFlags);
+            var endMethod = logEntriesType.GetMethod("EndGettingEntries", staticFlags);
+            var getEntryMethod = logEntriesType.GetMethod("GetEntryInternal", staticFlags);
+
+            var messageField = logEntryType!.GetField("message", instanceFlags);
+            var modeField = logEntryType.GetField("mode", instanceFlags);
+            var stackTraceStartField = logEntryType.GetField("callstackTextStartUTF16", instanceFlags);
+
+            var originalFlags = (int) consoleFlagsProperty!.GetValue(null);
+            var originalFilter = (string) getFilterMethod!.Invoke(null, null);
+
+            try
+            {
+                // Changing these rebuilds the rows, so it must happen before StartGettingEntries
+                consoleFlagsProperty.SetValue(null, (originalFlags | severityFlags) & ~collapseFlag);
+                setFilterMethod!.Invoke(null, new object[] { string.Empty });
+
+                var count = (int) startMethod!.Invoke(null, null);
+                try
+                {
+                    var entries = new List<ConsoleEntry>(count);
+                    var entry = Activator.CreateInstance(logEntryType);
+
+                    for (var i = 0; i < count; i++)
+                    {
+                        if (!(bool) getEntryMethod!.Invoke(null, new[] { i, entry }))
+                            throw new InvalidOperationException($"Could not read console entry {i} of {count}.");
+
+                        var text = (string) messageField!.GetValue(entry) ?? string.Empty;
+                        var stackTraceStart = Mathf.Clamp((int) stackTraceStartField!.GetValue(entry), 0, text.Length);
+                        var type = GetConsoleEntryType((int) modeField!.GetValue(entry));
+
+                        entries.Add(new ConsoleEntry(type, text[..stackTraceStart], text[stackTraceStart..]));
+                    }
+
+                    return entries;
+                }
+                finally { endMethod!.Invoke(null, null); }
+            }
+            finally
+            {
+                setFilterMethod!.Invoke(null, new object[] { originalFilter });
+                consoleFlagsProperty.SetValue(null, originalFlags);
+            }
+        }
+
+        private static LogType GetConsoleEntryType(int mode)
+        {
+            // Bits from the internal UnityEngine.LogMessageFlags
+            const int exceptionMask = 1 << 17;
+            const int errorMask = (1 << 0) | (1 << 4) | (1 << 6) | (1 << 8) | (1 << 11);
+            const int assertMask = (1 << 1) | (1 << 21);
+            const int warningMask = (1 << 7) | (1 << 9) | (1 << 12);
+
+            if ((mode & exceptionMask) != 0) return LogType.Exception;
+            if ((mode & errorMask) != 0) return LogType.Error;
+            if ((mode & assertMask) != 0) return LogType.Assert;
+            if ((mode & warningMask) != 0) return LogType.Warning;
+            return LogType.Log;
+        }
+
         #endregion
 
         public static void PingObject(GameObject target)
