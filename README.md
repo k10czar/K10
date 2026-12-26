@@ -55,6 +55,7 @@ git submodule add https://github.com/k10czar/K10.git "Assets/Plugins/K10/Core"
 | `Addressables`, `Asset` | Lazy and hybrid asset references |
 | `Input` | Input groups and gestures |
 | `DebugSystem` | Logs by category and on-screen notifications |
+| `DebugMenu` | One in-game debug menu (F1) where each system adds its own buttons, toggles and lists |
 | `Optimizations`, `ScreenVisibilitySystem` | Load balancing, mesh combining, statistics and screen visibility checks |
 | `Porting` | Platform and hardware tiers, scaling per platform, Xbox (GDK) and Google Play services |
 | `Camera`, `GuiOrganizer`, `Trees` | Camera shake and facing, simple layout organizers, enum trees |
